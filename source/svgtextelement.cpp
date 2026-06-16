@@ -221,7 +221,7 @@ static void handleTextChunk(SVGTextFragmentIterator begin, SVGTextFragmentIterat
     }
 }
 
-SVGTextFragmentsBuilder::SVGTextFragmentsBuilder(std::u32string& text, SVGTextFragmentList& fragments)
+SVGTextFragmentsBuilder::SVGTextFragmentsBuilder(std::u16string& text, SVGTextFragmentList& fragments)
     : m_text(text), m_fragments(fragments)
 {
     m_text.clear();
@@ -235,7 +235,8 @@ void SVGTextFragmentsBuilder::build(const SVGTextElement* textElement)
         fillCharacterPositions(position);
     }
 
-    std::u32string_view wholeText(m_text);
+    auto cbs = textElement->document()->callbacks;
+    std::u16string_view wholeText(m_text);
     for(const auto& textPosition : m_textPositions) {
         if(!textPosition.node->isTextNode())
             continue;
@@ -249,7 +250,7 @@ void SVGTextFragmentsBuilder::build(const SVGTextElement* textElement)
             auto text = wholeText.substr(startOffset, endOffset - startOffset);
             fragment.offset = startOffset;
             fragment.length = text.length();
-            fragment.width = font.measureText(text);
+            fragment.width = cbs.measureText(font, text);
             fragment.height = font.height() + font.lineGap();
             if(isVerticalText) {
                 m_y += isUprightText ? fragment.height : fragment.width;
@@ -367,7 +368,13 @@ void SVGTextFragmentsBuilder::handleText(const SVGTextNode* node)
             currentCharacter = ' ';
         if(currentCharacter == ' ' && lastCharacter == ' ' && element->white_space() == WhiteSpace::Default)
             continue;
-        m_text.push_back(currentCharacter);
+        if (currentCharacter > 0xffff) {
+          currentCharacter -= 0x10000;
+          m_text.push_back(0xd800 + (currentCharacter >> 10));
+          m_text.push_back(0xdc00 + (currentCharacter & 0x3ff));
+        } else {
+          m_text.push_back(currentCharacter);
+        }
         lastCharacter = currentCharacter;
     }
 
@@ -537,7 +544,9 @@ void SVGTextElement::render(SVGRenderState& state) const
         newState->setColor(Color::White);
     }
 
-    std::u32string_view wholeText(m_text);
+    auto cbs = document()->callbacks;
+
+    std::u16string_view wholeText(m_text);
     for(const auto& fragment : m_fragments) {
         if(fragment.element->isVisibilityHidden())
             continue;
@@ -547,15 +556,15 @@ void SVGTextElement::render(SVGRenderState& state) const
 
         const auto& font = fragment.element->font();
         if(newState.mode() == SVGRenderMode::Clipping) {
-            newState->fillText(text, font, origin, transform);
+            newState->fillText(cbs, text, font, origin, transform);
         } else {
             const auto& fill = fragment.element->fill();
             const auto& stroke = fragment.element->stroke();
             auto stroke_width = fragment.element->stroke_width();
             if(fill.applyPaint(newState))
-                newState->fillText(text, font, origin, transform);
+                newState->fillText(cbs, text, font, origin, transform);
             if(stroke.applyPaint(newState)) {
-                newState->strokeText(text, stroke_width, font, origin, transform);
+                newState->strokeText(cbs, text, stroke_width, font, origin, transform);
             }
         }
     }

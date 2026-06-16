@@ -50,7 +50,7 @@ using SVGTextFragmentList = std::vector<SVGTextFragment>;
 
 class SVGTextFragmentsBuilder {
 public:
-    SVGTextFragmentsBuilder(std::u32string& text, SVGTextFragmentList& fragments);
+    SVGTextFragmentsBuilder(std::u16string& text, SVGTextFragmentList& fragments);
 
     void build(const SVGTextElement* textElement);
 
@@ -58,7 +58,7 @@ private:
     void handleText(const SVGTextNode* node);
     void handleElement(const SVGTextPositioningElement* element);
     void fillCharacterPositions(const SVGTextPosition& position);
-    std::u32string& m_text;
+    std::u16string& m_text;
     SVGTextFragmentList& m_fragments;
     SVGCharacterPositions m_characterPositions;
     SVGTextPositionList m_textPositions;
@@ -155,7 +155,7 @@ public:
 private:
     Rect boundingBox(bool includeStroke) const;
     SVGTextFragmentList m_fragments;
-    std::u32string m_text;
+    std::u16string m_text;
 };
 
 } // namespace lunasvg
