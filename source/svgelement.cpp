@@ -913,6 +913,17 @@ static Bitmap loadImageResource(const std::string& href, GraphicsCallbacks& call
 
         if (data != NULL) {
           cairo_surface_t* surface = callbacks.createSurfaceForImage(data, length);
+          // The callback returns nothing usable for a format it cannot decode,
+          // which is routine for an arbitrary document.
+          if(surface == nullptr) {
+            free(data);
+            return Bitmap();
+          }
+          if(cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+            cairo_surface_destroy(surface);
+            free(data);
+            return Bitmap();
+          }
           // The Bitmap class assumes the Cairo surface frees the data when it's
           // destroyed (as if it were always made with cairo_image_surface_create)
           cairo_surface_set_user_data(surface, nullptr, (void*)data, free);
