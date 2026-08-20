@@ -50,6 +50,10 @@ add_library(lunasvg ${lunasvg_sources} ${lunasvg_headers})
 add_library(lunasvg::lunasvg ALIAS lunasvg)
 
 target_link_libraries(lunasvg PRIVATE plutovg::plutovg)
+
+# lunasvg.h exposes cairo_surface_t in this fork, so cairo is part of the
+# public interface.
+target_link_libraries(lunasvg PUBLIC PkgConfig::CAIRO)
 set_target_properties(lunasvg PROPERTIES
     SOVERSION ${LUNASVG_VERSION_MAJOR}
     CXX_VISIBILITY_PRESET hidden
@@ -148,6 +152,12 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/lunasvg.pc" "${lunasvg_pc}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/lunasvg.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
 )
+
+option(LUNASVG_BUILD_TESTS "Build tests" ON)
+if(LUNASVG_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
+endif()
 
 option(LUNASVG_BUILD_EXAMPLES "Build examples" ON)
 if(LUNASVG_BUILD_EXAMPLES)

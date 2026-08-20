@@ -57,6 +57,12 @@ target_include_directories(plutovg PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/plutovg>
 )
 
+# plutovg.h exposes cairo types in this fork, so every consumer needs cairo's
+# headers as well.
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET GLOBAL cairo)
+target_link_libraries(plutovg PUBLIC PkgConfig::CAIRO)
+
 find_library(MATH_LIBRARY m)
 if(MATH_LIBRARY)
     target_link_libraries(plutovg PRIVATE m)
