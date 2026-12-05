@@ -235,6 +235,7 @@ void SVGTextFragmentsBuilder::build(const SVGTextElement* textElement)
         fillCharacterPositions(position);
     }
 
+    auto cbs = textElement->document()->callbacks;
     std::u32string_view wholeText(m_text);
     for(const auto& textPosition : m_textPositions) {
         if(!textPosition.node->isTextNode())
@@ -249,7 +250,7 @@ void SVGTextFragmentsBuilder::build(const SVGTextElement* textElement)
             auto text = wholeText.substr(startOffset, endOffset - startOffset);
             fragment.offset = startOffset;
             fragment.length = text.length();
-            fragment.width = font.measureText(text);
+            fragment.width = cbs.measureText(font, text);
             fragment.height = font.height() + font.lineGap();
             if(isVerticalText) {
                 m_y += isUprightText ? fragment.height : fragment.width;
@@ -537,6 +538,7 @@ void SVGTextElement::render(SVGRenderState& state) const
         newState->setColor(Color::White);
     }
 
+    auto cbs = document()->callbacks;
     std::u32string_view wholeText(m_text);
     for(const auto& fragment : m_fragments) {
         if(fragment.element->isVisibilityHidden())
@@ -547,15 +549,15 @@ void SVGTextElement::render(SVGRenderState& state) const
 
         const auto& font = fragment.element->font();
         if(newState.mode() == SVGRenderMode::Clipping) {
-            newState->fillText(text, font, origin, transform);
+            newState->fillText(cbs, text, font, origin, transform);
         } else {
             const auto& fill = fragment.element->fill();
             const auto& stroke = fragment.element->stroke();
             auto stroke_width = fragment.element->stroke_width();
             if(fill.applyPaint(newState))
-                newState->fillText(text, font, origin, transform);
+                newState->fillText(cbs, text, font, origin, transform);
             if(stroke.applyPaint(newState)) {
-                newState->strokeText(text, stroke_width, font, origin, transform);
+                newState->strokeText(cbs, text, stroke_width, font, origin, transform);
             }
         }
     }

@@ -576,10 +576,12 @@ Font SVGLayoutState::font() const
 {
     auto bold = m_font_weight == FontWeight::Bold;
     auto italic = m_font_style == FontStyle::Italic;
+    auto callbacks = element()->document()->callbacks;
+    std::vector<std::string> families;
 
     FontFace face;
     std::string_view input(m_font_family);
-    while(!input.empty() && face.isNull()) {
+    while(!input.empty()) {
         auto family = input.substr(0, input.find(','));
         input.remove_prefix(family.length());
         if(!input.empty() && input.front() == ',')
@@ -595,13 +597,14 @@ Font SVGLayoutState::font() const
 
         std::string font_family(family);
         if(!font_family.empty()) {
-            face = fontFaceCache()->getFontFace(font_family, bold, italic);
+            families.push_back(font_family);
+            if (face.isNull()) face = callbacks.getFontFace(font_family, bold, italic);
         }
     }
 
     if(face.isNull())
-        face = fontFaceCache()->getFontFace(emptyString, bold, italic);
-    return Font(face, m_font_size);
+        face = callbacks.getFontFace(emptyString, bold, italic);
+    return Font(families, bold, italic, face, m_font_size);
 }
 
 } // namespace lunasvg
